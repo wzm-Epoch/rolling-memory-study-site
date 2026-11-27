@@ -1,0 +1,80 @@
+{
+  "gitBlob": "e8c9f157ad077fb3bb04777baf7709480d03fff8",
+  "title": "从命令行入口开始",
+  "overview": "用户运行 rmem 时，Go 运行时进入 main。这个文件把进程输入和三个标准流交给 internal/cli.Main，并用返回的整数结束进程。",
+  "prerequisite": "C 的 main、argc 和 argv。Go 中的包、切片、函数调用。",
+  "input": "os.Args 保存命令名与实参。os.Stdin、os.Stdout、os.Stderr 是当前进程的标准文件对象。",
+  "output": "cli.Main 通过传入的 writer 写输出和错误，并返回整数退出码。os.Exit 将该整数交给操作系统。",
+  "callers": "Go 运行时调用 main。用户从终端或另一进程启动 rmem。",
+  "dependencies": "标准库 os 与项目内部包 internal/cli。",
+  "analogy": "C 中常见的 int main(int argc, char **argv) 把返回值交回宿主环境。Go 的 main 没有参数也不返回值，这里用 os.Args 取参数，用 os.Exit 设置进程退出码。Python 中 sys.argv[1:] 也去掉首项，但 Python 列表切片会创建新列表，Go 的切片表达式通常复用底层数组。",
+  "related": [
+    {
+      "path": "cmd/rolling-memory/main.go",
+      "line": 15,
+      "title": "对照完整命令名入口"
+    },
+    {
+      "path": "internal/cli/dispatch.go",
+      "line": 33,
+      "title": "读 cli.Main 的签名和退出分支"
+    },
+    {
+      "path": "internal/cli/cli_test.go",
+      "line": 472,
+      "title": "从测试读版本、帮助和用法错误"
+    }
+  ],
+  "notes": [
+    [
+      1,
+      2,
+      "版权及作者声明。它们是注释，编译器不把这两行当作运行逻辑。"
+    ],
+    [
+      4,
+      5,
+      "包文档说明 rmem 是短命令名，长短两个二进制入口都委托给 internal/cli。可以对照完整命令名入口的第 15 行。"
+    ],
+    [
+      6,
+      6,
+      "把该文件放进特殊的 main 包。Go 构建可执行程序时，从这个包的 main 函数进入用户代码。"
+    ],
+    [
+      8,
+      8,
+      "开始一组导入声明，组内按各行引入本文件会引用的包。"
+    ],
+    [
+      9,
+      9,
+      "导入标准库 os。第 15 行通过它取进程参数、三个标准文件对象，并结束进程。"
+    ],
+    [
+      11,
+      11,
+      "导入这个仓库的 internal/cli 包。包名 cli 供第 15 行使用。Go 的 internal 目录限制外部代码按路径直接导入。"
+    ],
+    [
+      12,
+      12,
+      "结束第 8 行开始的导入组。"
+    ],
+    [
+      14,
+      14,
+      "声明 main 函数。它既没有形参，也没有 Go 函数返回值。"
+    ],
+    [
+      15,
+      15,
+      "先求值 os.Args[1:]，跳过可执行程序名称，再把参数切片、标准输入、标准输出和标准错误传给 cli.Main。内部调用执行完毕后，os.Exit 使用它的整数结果立即结束进程，当前进程中尚未执行的 defer 不会因此运行。"
+    ],
+    [
+      16,
+      16,
+      "结束 main 函数体。正常控制流已在上一行通过 os.Exit 终止进程。"
+    ]
+  ]
+}

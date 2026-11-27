@@ -1,0 +1,55 @@
+{
+  "gitBlob": "258c2b5b50ea0127407a8411cd94170ecf540a7a",
+  "title": "把技能文本编译进程序",
+  "overview": "将三个技能文本放入 embed.FS，供独立安装时读取。",
+  "prerequisite": "Go 包初始化、构建与文件系统接口。",
+  "input": "构建工作树中的三个固定相对路径。",
+  "output": "编译好的程序中含导出的 Skills 文件系统值。",
+  "callers": "internal/harness/skill.go 在读取内嵌发行文本时调用 Skills.ReadFile。",
+  "dependencies": "Go 标准库 embed 与所列三个 Markdown 文件。",
+  "analogy": "类似在发布时把资源打进 Python 包，再用资源读取接口访问。在 Go 这里列出的文件通过编译指令嵌入。",
+  "related": [
+    {
+      "path": "internal/harness/skill.go",
+      "line": 82,
+      "title": "查看真实读取调用"
+    },
+    {
+      "path": "internal/harness/skill_embed_test.go",
+      "line": 23,
+      "title": "查看内嵌内容测试"
+    }
+  ],
+  "notes": [
+    [
+      1,
+      2,
+      "上游版权和作者声明。"
+    ],
+    [
+      4,
+      4,
+      "包说明指出嵌入的文本服务于独立安装。"
+    ],
+    [
+      5,
+      5,
+      "该文件属于 rollingmemory 包。其它包可通过它访问导出的 Skills。"
+    ],
+    [
+      7,
+      7,
+      "引入 Go 标准库 embed，供后面的资源文件系统类型使用。"
+    ],
+    [
+      9,
+      9,
+      "Go 编译指令指定三个相对路径。编译器处理文件匹配并为下一行变量准备内嵌资源。"
+    ],
+    [
+      10,
+      10,
+      "声明可由包外访问的 Skills，类型为 embed.FS。运行时可传相同的相对路径给 ReadFile。"
+    ]
+  ]
+}

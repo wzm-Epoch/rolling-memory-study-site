@@ -1,0 +1,335 @@
+// Copyright 2026 Rocareer & Rolling & PsychologyLake.org.cn
+// Author: Albert <albert@rocareer.com>
+
+package ids
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/url"
+	"os"
+	"reflect"
+	"testing"
+	"time"
+)
+
+func TestMain(m *testing.M) {
+	// UTC stays for the whole process: restoring time.Local after m.Run would
+	// write a global while goroutines outliving their test (vault snapshot
+	// refreshes) may still read it, and the process exits immediately after.
+	time.Local = time.UTC
+	code := m.Run()
+	os.Exit(code)
+}
+
+func loadVector(t *testing.T, name string, target any) {
+	t.Helper()
+	raw, err := os.ReadFile("../../testdata/golden/vectors/" + name)
+	if err != nil {
+		t.Fatalf("read %s: %v", name, err)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(target); err != nil {
+		t.Fatalf("decode %s: %v", name, err)
+	}
+}
+
+type idsVectors struct {
+	SHA256 []struct {
+		Expected string `json:"expected"`
+		Input    string `json:"input"`
+	} `json:"sha256"`
+	StableJSON []struct {
+		Expected string `json:"expected"`
+		Input    any    `json:"input"`
+	} `json:"stable_json"`
+	TraceHashes []struct {
+		Expected string      `json:"expected"`
+		Name     string      `json:"name"`
+		Scope    string      `json:"scope"`
+		Session  string      `json:"session"`
+		Text     string      `json:"text"`
+		Turn     json.Number `json:"turn"`
+	} `json:"trace_hashes"`
+}
+
+func TestGoldenIDs(t *testing.T) {
+	var vectors idsVectors
+	loadVector(t, "ids.json", &vectors)
+
+	t.Run("sha256", func(t *testing.T) {
+		for _, testCase := range vectors.SHA256 {
+			if got := SHA256Hex(testCase.Input); got != testCase.Expected {
+				t.Errorf("SHA256Hex(%q) = %q, want %q", testCase.Input, got, testCase.Expected)
+			}
+		}
+	})
+
+	t.Run("trace_hashes", func(t *testing.T) {
+		for _, testCase := range vectors.TraceHashes {
+			turn, err := testCase.Turn.Int64()
+			if err != nil {
+				t.Fatalf("%s: bad turn: %v", testCase.Name, err)
+			}
+			got := TraceHash(testCase.Scope, testCase.Session, turn, testCase.Text)
+			if got != testCase.Expected {
+				t.Errorf("%s: TraceHash = %q, want %q", testCase.Name, got, testCase.Expected)
+			}
+		}
+	})
+
+	t.Run("stable_json", func(t *testing.T) {
+		for _, testCase := range vectors.StableJSON {
+			if got := StableJSON(testCase.Input); got != testCase.Expected {
+				t.Errorf("StableJSON = %q, want %q", got, testCase.Expected)
+			}
+		}
+	})
+}
+
+// TestTraceHashDeterministic verifies that TraceHash is deterministic and binds the turn number.
+func TestTraceHashDeterministic(t *testing.T) {
+	left := TraceHash("mem:test", "s", 1, "hello")
+	if left != TraceHash("mem:test", "s", 1, "hello") {
+		t.Fatalf("TraceHash is not deterministic for identical input")
+	}
+	if left == TraceHash("mem:test", "s", 2, "hello") {
+		t.Fatalf("turn is not part of the trace hash")
+	}
+}
+
+func TestGoldenNormalize(t *testing.T) {
+	var vectors struct {
+		Cases []struct {
+			Input      string `json:"input"`
+			Map        []int  `json:"map"`
+			Normalized string `json:"normalized"`
+			Text       string `json:"text"`
+		} `json:"cases"`
+	}
+	loadVector(t, "normalize.json", &vectors)
+	for _, testCase := range vectors.Cases {
+		normalized, mapping := NormalizeWithMap(testCase.Input)
+		if normalized != testCase.Normalized {
+			t.Errorf("NormalizeWithMap(%q) = %q, want %q", testCase.Input, normalized, testCase.Normalized)
+		}
+		if !reflect.DeepEqual(mapping, testCase.Map) {
+			t.Errorf("NormalizeWithMap(%q) map = %v, want %v", testCase.Input, mapping, testCase.Map)
+		}
+		if got := NormalizeText(testCase.Input); got != testCase.Text {
+			t.Errorf("NormalizeText(%q) = %q, want %q", testCase.Input, got, testCase.Text)
+		}
+	}
+}
+
+func TestGoldenTokenize(t *testing.T) {
+	var vectors struct {
+		Cap   int `json:"cap"`
+		Cases []struct {
+			Input string   `json:"input"`
+			Terms []string `json:"terms"`
+		} `json:"cases"`
+	}
+	loadVector(t, "tokenize.json", &vectors)
+	if vectors.Cap != 48 {
+		t.Fatalf("unexpected golden cap %d", vectors.Cap)
+	}
+	for _, testCase := range vectors.Cases {
+		got := Tokenize(testCase.Input)
+		if !reflect.DeepEqual(got, testCase.Terms) {
+			t.Errorf("Tokenize(%q) = %v, want %v", testCase.Input, got, testCase.Terms)
+		}
+	}
+}
+
+func TestGoldenTime(t *testing.T) {
+	var vectors struct {
+		Cases []struct {
+			Default  int64       `json:"default"`
+			Expected int64       `json:"expected"`
+			Input    any         `json:"input"`
+			TimeRef  json.Number `json:"time_ref"`
+		} `json:"cases"`
+	}
+	loadVector(t, "time.json", &vectors)
+	for _, testCase := range vectors.Cases {
+		timeRef, err := testCase.TimeRef.Int64()
+		if err != nil {
+			t.Fatalf("bad time_ref: %v", err)
+		}
+		got := ParseTime(testCase.Input, ParseTimeOptions{TimeRef: &timeRef, Default: testCase.Default})
+		if got != testCase.Expected {
+			t.Errorf("ParseTime(%v) = %d, want %d", testCase.Input, got, testCase.Expected)
+		}
+	}
+}
+
+// TestFormatTimeSeconds pins the recall delivery label shape: local wall clock
+// at second precision with an explicit numeric zone offset, so a reader never
+// guesses the zone. The package pins time.Local to UTC; the offset suffix must
+// follow the zone, not the value's UTC-ness.
+func TestFormatTimeSeconds(t *testing.T) {
+	if got := FormatTimeSeconds(1793102400, "unknown"); got != "2026-10-27 12:00:00 +00:00" {
+		t.Fatalf("FormatTimeSeconds = %q, want %q", got, "2026-10-27 12:00:00 +00:00")
+	}
+	if got := FormatTimeSeconds(0, "未知"); got != "未知" {
+		t.Fatalf("FormatTimeSeconds(0) = %q, want the empty placeholder", got)
+	}
+	previous := time.Local
+	time.Local = time.FixedZone("UTC+8", 8*3600)
+	defer func() { time.Local = previous }()
+	if got := FormatTimeSeconds(1793102400, ""); got != "2026-10-27 20:00:00 +08:00" {
+		t.Fatalf("FormatTimeSeconds in +08:00 = %q, want %q", got, "2026-10-27 20:00:00 +08:00")
+	}
+}
+
+func TestGoldenPyJSON(t *testing.T) {
+	raw, err := os.ReadFile("../../testdata/golden/vectors/pyjson.json")
+	if err != nil {
+		t.Fatalf("read pyjson.json: %v", err)
+	}
+	var vectors struct {
+		Dumps []struct {
+			Compact     bool `json:"compact"`
+			EnsureASCII bool `json:"ensure_ascii"`
+			Indent      int  `json:"indent"`
+			Name        string
+			Output      string `json:"output"`
+			SortKeys    bool   `json:"sort_keys"`
+		} `json:"dumps"`
+		EventPayloads []struct {
+			EnsureASCII bool           `json:"ensure_ascii"`
+			Name        string         `json:"name"`
+			Output      string         `json:"output"`
+			Payload     map[string]any `json:"payload"`
+		} `json:"event_payloads"`
+	}
+	if err := json.Unmarshal(raw, &vectors); err != nil {
+		t.Fatalf("decode pyjson.json: %v", err)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if err := decoder.Decode(&vectors); err != nil {
+		t.Fatalf("decode pyjson.json with numbers: %v", err)
+	}
+	var root map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &root); err != nil {
+		t.Fatalf("decode pyjson root: %v", err)
+	}
+	payload, err := orderedPyJSONPayload(root["payload"])
+	if err != nil {
+		t.Fatalf("decode ordered payload: %v", err)
+	}
+	for _, testCase := range vectors.Dumps {
+		var got string
+		var err error
+		if testCase.Indent > 0 {
+			got, err = PyJSONDumpIndent(payload, testCase.EnsureASCII, testCase.SortKeys, testCase.Indent)
+		} else {
+			got, err = PyJSONDump(payload, testCase.EnsureASCII, testCase.SortKeys, testCase.Compact)
+		}
+		if err != nil {
+			t.Fatalf("%s: %v", testCase.Name, err)
+		}
+		if got != testCase.Output {
+			t.Errorf("%s: PyJSONDump = %q, want %q", testCase.Name, got, testCase.Output)
+		}
+	}
+	for _, testCase := range vectors.EventPayloads {
+		got, err := PyJSONDump(testCase.Payload, testCase.EnsureASCII, true, false)
+		if err != nil {
+			t.Fatalf("%s: %v", testCase.Name, err)
+		}
+		if got != testCase.Output {
+			t.Errorf("%s: PyJSONDump = %q, want %q", testCase.Name, got, testCase.Output)
+		}
+	}
+}
+
+func orderedPyJSONPayload(raw []byte) (OrderedMap, error) {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	values := map[string]any{}
+	if err := decoder.Decode(&values); err != nil {
+		return nil, err
+	}
+	nestedValues, _ := values["nested"].(map[string]any)
+	// The stored payload is serialized with sort_keys=True, so the original
+	// key order of the fixture is restored explicitly below before re-dumping.
+	return OrderedMap{
+		{Key: "z", Value: values["z"]},
+		{Key: "a", Value: values["a"]},
+		{Key: "emoji", Value: values["emoji"]},
+		{Key: "html", Value: values["html"]},
+		{Key: "line", Value: values["line"]},
+		{Key: "nested", Value: OrderedMap{
+			{Key: "x", Value: nestedValues["x"]},
+			{Key: "y", Value: nestedValues["y"]},
+			{Key: "float", Value: nestedValues["float"]},
+		}},
+		{Key: "floats", Value: values["floats"]},
+	}, nil
+}
+
+func TestParseTimeDSL(t *testing.T) {
+	ref := int64(1683504000) // 2023-05-08
+	if got := time.Unix(ParseTime("4 years ago", ParseTimeOptions{TimeRef: &ref}), 0).In(time.Local).Format("2006-01-02"); got != "2019-05-01" {
+		t.Errorf("ParseTime(4 years ago) = %q, want 2019-05-01", got)
+	}
+	if got := time.Unix(ParseTime("for about four months now", ParseTimeOptions{TimeRef: &ref}), 0).In(time.Local).Format("2006-01-02"); got != "2023-01-01" {
+		t.Errorf("ParseTime(for about four months now) = %q, want 2023-01-01", got)
+	}
+	dslCases := map[string]string{
+		"2023-07-mid":            "2023-07-11",
+		"2026-late":              "2026-12-01",
+		"2026-end":               "2026-12-01",
+		"2026-mid":               "2026-06-01",
+		"this:year-late":         "2023-12-01",
+		"last:year-mid":          "2022-06-01",
+		"2023-Q3":                "2023-07-01",
+		"2023-summer":            "2023-06-01",
+		"mid-July, 2023":         "2023-07-11",
+		"late August 2022":       "2022-08-21",
+		"2023年5月中旬":              "2023-05-11",
+		"in the summer of 2023":  "2023-06-01",
+		"2023年夏天":                "2023-06-01",
+		"去年秋天":                   "2022-09-01",
+		"我已经学了快四个月了":             "2023-01-01",
+		"a few days ago":         "2023-05-05",
+		"2023-08-03 -1w":         "2023-07-27",
+		"2023-05-01..2023-05-10": "2023-05-01",
+	}
+	for expr, want := range dslCases {
+		if got := time.Unix(ParseTime(expr, ParseTimeOptions{TimeRef: &ref}), 0).In(time.Local).Format("2006-01-02"); got != want {
+			t.Errorf("ParseTime(%q) = %q, want %q", expr, got, want)
+		}
+	}
+}
+
+func TestSQLiteFileURI(t *testing.T) {
+	cases := map[string]string{
+		"/tmp/plain.db":         "file:/tmp/plain.db",
+		"/home/a#b/mem.db":      "file:///home/a%23b/mem.db",
+		"/home/a?b/mem.db":      "file:///home/a%3Fb/mem.db",
+		"C:/Users/a/mem.db":     "file:///C:/Users/a/mem.db",
+		`C:\Users\a\mem.db`:     "file:///C:/Users/a/mem.db",
+		`c:\users\a\mem.db`:     "file:///c:/users/a/mem.db",
+		`C:\a#b\mem.db`:         "file:///C:/a%23b/mem.db",
+		`\\server\share\mem.db`: "file:////server/share/mem.db",
+	}
+	for path, want := range cases {
+		if got := SQLiteFileURI(path); got != want {
+			t.Errorf("SQLiteFileURI(%q) = %q, want %q", path, got, want)
+		}
+	}
+	// Non-ASCII characters are percent-encoded on the way in and must decode
+	// back to the original path bytes.
+	parsed, err := url.Parse(SQLiteFileURI(`C:\用户\记忆库.db`))
+	if err != nil {
+		t.Fatalf("unicode path: %v", err)
+	}
+	if parsed.Path != "/C:/用户/记忆库.db" {
+		t.Errorf("unicode path decoded to %q", parsed.Path)
+	}
+}

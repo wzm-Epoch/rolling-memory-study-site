@@ -1,0 +1,69 @@
+{
+  "gitBlob": "26fd56aed1971e66fee3b6ff3c52612c34e85f7d",
+  "title": "非 Unix 平台的 CSR 只读读取",
+  "overview": "非 darwin/linux 构建用 os.ReadFile 一次性读入 CSR 文件，并返回空释放函数。",
+  "prerequisite": "Go 包与函数",
+  "input": "CSR 文件路径 string",
+  "output": "普通内存字节切片、空释放函数与错误",
+  "callers": "csr_disk.go 两个打开/挂载入口",
+  "dependencies": "os",
+  "analogy": "",
+  "related": [],
+  "notes": [
+    [
+      1,
+      2,
+      "标注版权归 Rocareer、Rolling 与 PsychologyLake.org.cn，作者 Albert。"
+    ],
+    [
+      4,
+      4,
+      "构建约束：非 darwin 且非 linux。"
+    ],
+    [
+      6,
+      6,
+      "本文件属于 core 包。"
+    ],
+    [
+      8,
+      8,
+      "导入 os 以读取文件。"
+    ],
+    [
+      10,
+      10,
+      "mapCSRFileReadOnly 用 os.ReadFile 返回普通内存字节切片；只读打开不写源文件，但切片本身可写。"
+    ],
+    [
+      11,
+      11,
+      "一次性读取整个文件。"
+    ],
+    [
+      12,
+      12,
+      "读取失败时。"
+    ],
+    [
+      13,
+      13,
+      "返回空数据、空释放函数与读取错误。"
+    ],
+    [
+      14,
+      14,
+      "结束读取失败判断。"
+    ],
+    [
+      15,
+      15,
+      "返回文件字节与不做事的释放闭包。"
+    ],
+    [
+      16,
+      16,
+      "结束 mapCSRFileReadOnly。"
+    ]
+  ]
+}

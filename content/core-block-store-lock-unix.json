@@ -1,0 +1,79 @@
+{
+  "gitBlob": "386c664e76eb35fb9599fe076fa609e456bf2752",
+  "title": "Unix 平台的块存储文件锁",
+  "overview": "在 darwin/linux 构建下用 flock 对块存储文件句柄加独占锁与解锁。",
+  "prerequisite": "Go 包与函数",
+  "input": "待加锁或解锁的 *os.File 句柄",
+  "output": "Unix 构建下 flock 独占加锁与解锁",
+  "callers": "block_store.go 的 lockBlockStore",
+  "dependencies": "syscall",
+  "analogy": "",
+  "related": [],
+  "notes": [
+    [
+      1,
+      2,
+      "标注版权归 Rocareer、Rolling 与 PsychologyLake.org.cn，作者 Albert。"
+    ],
+    [
+      4,
+      4,
+      "构建约束：darwin 或 linux。"
+    ],
+    [
+      6,
+      6,
+      "本文件属于 core 包。"
+    ],
+    [
+      8,
+      8,
+      "开始导入块。"
+    ],
+    [
+      9,
+      9,
+      "导入 os 以接收文件句柄。"
+    ],
+    [
+      10,
+      10,
+      "导入 syscall 以调用 flock。"
+    ],
+    [
+      11,
+      11,
+      "结束导入块。"
+    ],
+    [
+      13,
+      13,
+      "定义 Unix 平台块存储加锁函数。"
+    ],
+    [
+      14,
+      14,
+      "对文件描述符加独占 flock 锁。"
+    ],
+    [
+      15,
+      15,
+      "结束 lockBlockStoreHandle。"
+    ],
+    [
+      17,
+      17,
+      "定义 Unix 平台块存储解锁函数。"
+    ],
+    [
+      18,
+      18,
+      "对文件描述符解除 flock 锁。"
+    ],
+    [
+      19,
+      19,
+      "结束 unlockBlockStoreHandle。"
+    ]
+  ]
+}

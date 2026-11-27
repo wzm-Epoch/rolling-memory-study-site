@@ -1,0 +1,64 @@
+{
+  "gitBlob": "587ec0f67eb69ed28d58bb48973631544b3f5333",
+  "title": "重复验证的对数增益",
+  "overview": "把记录被后续命中重复验证的次数转成连续对数乘子，零次验证返回 1。",
+  "prerequisite": "Go 包与函数",
+  "input": "reuseCount 复用或激活计数 int",
+  "output": "1 或 1+ln(1+reuseCount) 的乘子",
+  "callers": "localvault/noetic_lifecycle.go 与 localvault/vault.go",
+  "dependencies": "math",
+  "analogy": "",
+  "related": [],
+  "notes": [
+    [
+      1,
+      2,
+      "标注版权归 Rocareer、Rolling 与 PsychologyLake.org.cn，作者 Albert。"
+    ],
+    [
+      4,
+      4,
+      "本文件属于 core 包。"
+    ],
+    [
+      6,
+      6,
+      "只导入 math 以使用 Log1p。"
+    ],
+    [
+      8,
+      15,
+      "注释说明验证增益在零次时为 1，否则为 1+ln(1+次数)，随次数严格单调且不设硬上限。"
+    ],
+    [
+      16,
+      16,
+      "定义验证增益函数。"
+    ],
+    [
+      17,
+      17,
+      "重复次数非正时。"
+    ],
+    [
+      18,
+      18,
+      "没有额外验证，乘子为 1。"
+    ],
+    [
+      19,
+      19,
+      "结束零次验证判断。"
+    ],
+    [
+      20,
+      20,
+      "返回 1 加 Log1p 后的次数。"
+    ],
+    [
+      21,
+      21,
+      "结束 VerificationGain。"
+    ]
+  ]
+}

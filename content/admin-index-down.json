@@ -1,0 +1,25 @@
+{
+  "gitBlob": "b4ae12bd45afbd03a6c3d79728ce31f164359091",
+  "title": "撤销管理日志时间索引",
+  "overview": "管理端 PostgreSQL 迁移 000004 的 down，撤销对应 up 建立的索引。",
+  "prerequisite": "索引及数据库迁移。",
+  "input": "迁移运行器替换表前缀。",
+  "output": "同名索引存在时删除，缺失时 IF EXISTS 允许继续。",
+  "callers": "管理端 migrate 迁移命令的回滚路径。",
+  "dependencies": "PostgreSQL 迁移驱动。",
+  "analogy": "类似撤除一份为查询整理的目录，表行仍保存在原表里。",
+  "related": [
+    {
+      "path": "admin/cmd/migrate/migrations/000004_admin_logs_index.up.sql",
+      "line": 5,
+      "title": "查看建立索引的 up 语句"
+    }
+  ],
+  "notes": [
+    [
+      1,
+      1,
+      "DROP INDEX 使用替换前缀后的索引名。IF EXISTS 容许未找到该索引，操作对象是索引。"
+    ]
+  ]
+}

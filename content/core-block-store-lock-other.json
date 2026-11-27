@@ -1,0 +1,44 @@
+{
+  "gitBlob": "7d05559ba84828e015325f60d8ed8104d881d89c",
+  "title": "非 Unix 平台的块存储空锁",
+  "overview": "在非 darwin/linux 构建下把块存储文件锁实现为空操作，保证接口可编译。",
+  "prerequisite": "Go 包与函数",
+  "input": "待加锁或解锁的 *os.File 句柄",
+  "output": "非 Unix 构建下加锁与解锁均为空操作",
+  "callers": "block_store.go 的 lockBlockStore",
+  "dependencies": "os",
+  "analogy": "",
+  "related": [],
+  "notes": [
+    [
+      1,
+      2,
+      "标注版权归 Rocareer、Rolling 与 PsychologyLake.org.cn，作者 Albert。"
+    ],
+    [
+      4,
+      4,
+      "构建约束：非 darwin 且非 linux。"
+    ],
+    [
+      6,
+      6,
+      "本文件属于 core 包。"
+    ],
+    [
+      8,
+      8,
+      "导入 os 以匹配文件句柄参数。"
+    ],
+    [
+      10,
+      10,
+      "非 Unix 平台加锁为空操作，直接返回 nil。"
+    ],
+    [
+      12,
+      12,
+      "非 Unix 平台解锁为空操作，直接返回 nil。"
+    ]
+  ]
+}

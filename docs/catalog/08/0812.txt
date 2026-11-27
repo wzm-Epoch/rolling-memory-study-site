@@ -1,0 +1,24 @@
+# Top-level channel "Help Center" English language pack (web/src/lang/en/help.yaml ⇒ prefix help.*)
+# The console no longer embeds a documentation copy: the help center links to the official repository docs (GitHub / Gitee).
+badge: Official documentation
+title: Help & Documentation
+subtitle: Docs ship with the source. The console no longer keeps a local copy — pick GitHub or Gitee and read the latest text in a new tab.
+chooseTitle: Choose a documentation site
+chooseSubtitle: The official docs are published on both GitHub and Gitee. Pick the site you prefer.
+githubTag: Primary
+githubDesc: Primary repository with the full source, issues, and releases.
+giteeTag: Mirror
+giteeDesc: Faster access in mainland China; mirrors the primary docs.
+opensInNewTab: Opens in a new tab
+close: Close
+escHint: Press Esc to close
+stayHere: Stay in console
+lastVisited: Last opened
+chooseAgain: Choose documentation site
+externalHint: Docs always come from the official repository
+mirrorNotice: The console no longer embeds a documentation copy, so the text you read always matches the released source.
+perks:
+  sameRepo: Docs live with the source
+  synced: Mirrored on both sites
+  newTab: Opens in a new tab
+footerNote: Open-source docs · released with the code

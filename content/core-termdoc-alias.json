@@ -1,0 +1,199 @@
+{
+  "gitBlob": "dd8dfbd1b7541d5036a72410d07ed837ee411655",
+  "title": "核心侧词项与文档类型别名",
+  "overview": "本文件用 termdoc 叶包作唯一真源，使 index.go/pipeline.go 等指定 portable 文件避免外部 import，而本文件仍直接导入 termdoc。",
+  "prerequisite": "Go 包与函数",
+  "input": "termdoc 中已有类型与常量",
+  "output": "core 侧类型与常量别名",
+  "callers": "core 多个实现直接引用",
+  "dependencies": "termdoc",
+  "analogy": "",
+  "related": [],
+  "notes": [
+    [
+      1,
+      2,
+      "标注版权归 Rocareer、Rolling 与 PsychologyLake.org.cn，作者 Albert。"
+    ],
+    [
+      4,
+      4,
+      "本文件属于 core 包。"
+    ],
+    [
+      6,
+      6,
+      "导入 termdoc 叶包作为唯一真源。"
+    ],
+    [
+      8,
+      10,
+      "注释说明别名让 core 文件保持 math/sort 白名单，同时对外 API 不变。"
+    ],
+    [
+      11,
+      11,
+      "开始类型别名块。"
+    ],
+    [
+      12,
+      12,
+      "TermRole 指向 termdoc.TermRole。"
+    ],
+    [
+      13,
+      13,
+      "Term 指向 termdoc.Term。"
+    ],
+    [
+      14,
+      14,
+      "单行注释说明 Atom 是 Term 的向后兼容别名。"
+    ],
+    [
+      15,
+      15,
+      "Atom 指向 Term。"
+    ],
+    [
+      16,
+      16,
+      "TermPosition 指向 termdoc.TermPosition。"
+    ],
+    [
+      17,
+      17,
+      "DocMeta 指向 termdoc.DocMeta。"
+    ],
+    [
+      18,
+      18,
+      "Doc 指向 termdoc.Doc。"
+    ],
+    [
+      19,
+      19,
+      "QueryIndexView 指向 termdoc.QueryIndexView。"
+    ],
+    [
+      20,
+      20,
+      "QueryExtractor 指向 termdoc.QueryExtractor。"
+    ],
+    [
+      21,
+      21,
+      "结束类型别名块。"
+    ],
+    [
+      23,
+      23,
+      "开始常量别名块。"
+    ],
+    [
+      24,
+      24,
+      "主词角色别名。"
+    ],
+    [
+      25,
+      25,
+      "形态词干角色别名。"
+    ],
+    [
+      26,
+      26,
+      "子词片角色别名。"
+    ],
+    [
+      27,
+      27,
+      "封闭信标角色别名。"
+    ],
+    [
+      28,
+      28,
+      "双词同形角色别名。"
+    ],
+    [
+      30,
+      30,
+      "已见主词扩展标志别名。"
+    ],
+    [
+      31,
+      31,
+      "已见形态或封闭类扩展标志别名。"
+    ],
+    [
+      32,
+      32,
+      "已见子词扩展标志别名。"
+    ],
+    [
+      33,
+      33,
+      "结束常量别名块。"
+    ],
+    [
+      35,
+      35,
+      "单行注释说明 PackTermRoleExt 供存储适配器打包角色与低扩展位。"
+    ],
+    [
+      36,
+      36,
+      "定义角色与扩展位打包函数。"
+    ],
+    [
+      37,
+      37,
+      "直接委托 termdoc 的打包实现。"
+    ],
+    [
+      38,
+      38,
+      "结束 PackTermRoleExt。"
+    ],
+    [
+      40,
+      40,
+      "单行注释说明 UnpackTermRoleExt 解包角色与低扩展位。"
+    ],
+    [
+      41,
+      41,
+      "定义解包函数。"
+    ],
+    [
+      42,
+      42,
+      "直接委托 termdoc 的解包实现。"
+    ],
+    [
+      43,
+      43,
+      "结束 UnpackTermRoleExt。"
+    ],
+    [
+      45,
+      45,
+      "单行注释说明 UnpackInferredOrdinalDay 解包 (Sent, Slot) 推断日载体。"
+    ],
+    [
+      46,
+      46,
+      "定义推断日解包函数。"
+    ],
+    [
+      47,
+      47,
+      "接收 Sent 与 Slot 两个 uint16，委托 termdoc 解出推断日序号。"
+    ],
+    [
+      48,
+      48,
+      "结束 UnpackInferredOrdinalDay。"
+    ]
+  ]
+}
